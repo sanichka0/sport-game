@@ -1,0 +1,1056 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>⚡ Спортивна Монополія</title>
+<link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Barlow+Condensed:wght@400;600;700;800&family=Nunito:wght@400;700;800;900&display=swap" rel="stylesheet">
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
+<style>
+:root {
+  --bg: #040e1c;
+  --surface: #0a1e33;
+  --surface2: #0f2840;
+  --green: #00e676;
+  --green-dim: rgba(0,230,118,0.15);
+  --gold: #ffc107;
+  --gold-dim: rgba(255,193,7,0.15);
+  --red: #ff1744;
+  --blue: #00b0ff;
+  --text: #e8f4fd;
+  --dim: rgba(232,244,253,0.45);
+  --border: rgba(255,255,255,0.07);
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{
+  font-family:'Nunito',sans-serif;
+  background:var(--bg);
+  min-height:100vh;
+  color:var(--text);
+  overflow-x:hidden;
+}
+/* ─── SCREENS ─── */
+.screen{display:none;}
+.screen.active{display:flex;flex-direction:column;min-height:100vh;}
+
+/* ─── TYPOGRAPHY ─── */
+.title-main{
+  font-family:'Russo One',sans-serif;
+  font-size:clamp(1.8rem,5vw,3.2rem);
+  letter-spacing:3px;
+  text-transform:uppercase;
+  background:linear-gradient(135deg,#ffc107,#fff 50%,#ffc107);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  filter:drop-shadow(0 0 25px rgba(255,193,7,.4));
+}
+.title-sub{font-size:.85rem;color:var(--dim);letter-spacing:2px;text-transform:uppercase;margin-top:4px;}
+
+/* ─── CARDS ─── */
+.card{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:20px;
+  padding:24px;
+  box-shadow:0 12px 40px rgba(0,0,0,.5);
+}
+.card-title{
+  font-family:'Russo One',sans-serif;
+  font-size:1.1rem;letter-spacing:1px;text-transform:uppercase;
+  color:var(--gold);margin-bottom:16px;
+}
+
+/* ─── INPUTS ─── */
+.label{font-size:.72rem;color:var(--dim);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;display:block;}
+.input{
+  width:100%;padding:12px 16px;
+  background:rgba(255,255,255,.05);
+  border:1px solid var(--border);border-radius:12px;
+  color:white;font-family:'Nunito',sans-serif;font-size:.95rem;font-weight:700;
+  outline:none;transition:border-color .2s;margin-bottom:14px;
+}
+.input:focus{border-color:var(--green);}
+.input::placeholder{color:var(--dim);font-weight:400;}
+
+/* ─── BUTTONS ─── */
+.btn{
+  width:100%;padding:14px;border:none;border-radius:13px;
+  font-family:'Russo One',sans-serif;font-size:1rem;letter-spacing:1px;
+  text-transform:uppercase;cursor:pointer;
+  transition:transform .15s,box-shadow .15s;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+}
+.btn:hover:not(:disabled){transform:translateY(-2px);}
+.btn:active:not(:disabled){transform:translateY(0);}
+.btn:disabled{opacity:.4;cursor:not-allowed;}
+.btn-green{background:linear-gradient(135deg,#00c853,#007c34);color:#fff;box-shadow:0 6px 20px rgba(0,200,83,.35);}
+.btn-gold{background:linear-gradient(135deg,#ffc107,#e65100);color:#040e1c;box-shadow:0 6px 20px rgba(255,193,7,.35);}
+.btn-blue{background:linear-gradient(135deg,#00b0ff,#0050a0);color:#fff;box-shadow:0 6px 20px rgba(0,176,255,.3);}
+.btn-red{background:linear-gradient(135deg,#ff1744,#b71c1c);color:#fff;box-shadow:0 6px 20px rgba(255,23,68,.3);}
+.btn-ghost{background:rgba(255,255,255,.06);border:1px solid var(--border);color:var(--text);}
+.btn-sm{padding:8px 16px;font-size:.75rem;border-radius:9px;width:auto;}
+
+/* ─── DIVIDER ─── */
+.divider{text-align:center;color:var(--dim);font-size:.8rem;margin:14px 0;position:relative;}
+.divider::before,.divider::after{content:'';position:absolute;top:50%;width:42%;height:1px;background:var(--border);}
+.divider::before{left:0;}.divider::after{right:0;}
+
+/* ─── COLOR PICKER ─── */
+.color-grid{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px;}
+.color-opt{
+  width:38px;height:38px;border-radius:50%;
+  border:3px solid transparent;cursor:pointer;
+  transition:all .2s;position:relative;
+}
+.color-opt:hover{transform:scale(1.15);}
+.color-opt.selected{border-color:#fff;transform:scale(1.2);box-shadow:0 0 14px currentColor;}
+.color-opt.taken{opacity:.25;cursor:not-allowed;filter:grayscale(.6);}
+.color-opt.taken::after{content:'✕';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:.75rem;color:#fff;font-weight:900;}
+
+/* ─── SETUP SCREEN ─── */
+#screen-setup{align-items:center;justify-content:center;padding:30px 20px;}
+.setup-steps{
+  background:rgba(0,0,0,.35);border-radius:12px;padding:18px 20px;
+  margin:14px 0;font-size:.82rem;line-height:2;color:var(--dim);
+  border-left:3px solid var(--gold);
+}
+.setup-steps strong{color:var(--gold);}
+.setup-steps code{background:rgba(255,255,255,.1);border-radius:4px;padding:1px 7px;font-family:monospace;color:var(--green);font-size:.78rem;}
+
+/* ─── HOME SCREEN ─── */
+#screen-home{align-items:center;padding:20px;}
+.home-header{text-align:center;padding:30px 20px 20px;}
+.home-card{max-width:440px;width:100%;}
+
+/* ─── LOBBY SCREEN ─── */
+#screen-lobby{align-items:center;padding:20px;}
+.lobby-card{max-width:500px;width:100%;margin-top:10px;}
+.room-code-box{
+  background:rgba(0,0,0,.4);border-radius:14px;padding:16px;
+  text-align:center;margin-bottom:16px;
+  border:1px solid rgba(255,193,7,.2);
+}
+.room-code-label{font-size:.7rem;color:var(--dim);text-transform:uppercase;letter-spacing:2px;margin-bottom:6px;}
+.room-code-big{
+  font-family:'Russo One',sans-serif;font-size:2.8rem;letter-spacing:10px;
+  color:var(--gold);text-shadow:0 0 20px rgba(255,193,7,.5);
+}
+.link-row{display:flex;align-items:center;gap:8px;margin-bottom:12px;}
+.link-text{
+  flex:1;background:rgba(255,255,255,.05);border-radius:9px;
+  padding:7px 12px;font-family:monospace;font-size:.72rem;
+  color:var(--green);border:1px solid var(--border);word-break:break-all;
+}
+.lobby-player{
+  display:flex;align-items:center;gap:12px;padding:10px 12px;
+  background:rgba(255,255,255,.04);border-radius:12px;
+  margin-bottom:8px;border:1px solid var(--border);
+  animation:slideIn .3s ease;
+}
+@keyframes slideIn{from{transform:translateX(-16px);opacity:0;}to{transform:none;opacity:1;}}
+.lobby-avatar{
+  width:36px;height:36px;border-radius:50%;display:flex;
+  align-items:center;justify-content:center;font-weight:900;
+  font-size:.9rem;color:#fff;flex-shrink:0;
+}
+.lobby-player-name{font-weight:800;font-size:.95rem;}
+.lobby-player-role{font-size:.7rem;color:var(--dim);}
+.waiting-pulse::after{content:'...';animation:dots 1.5s infinite;}
+@keyframes dots{0%{content:'.';}33%{content:'..';}66%{content:'...';}100%{content:'....';}}
+
+/* ─── GAME SCREEN ─── */
+#screen-game{padding:0;}
+.topbar{
+  background:var(--surface);border-bottom:1px solid var(--border);
+  padding:10px 16px;display:flex;align-items:center;gap:10px;
+  position:sticky;top:0;z-index:10;
+}
+.topbar-title{font-family:'Russo One',sans-serif;font-size:.9rem;color:var(--gold);letter-spacing:1px;flex:1;}
+.turn-pill{
+  padding:6px 14px;border-radius:20px;font-size:.8rem;font-weight:800;
+  display:flex;align-items:center;gap:6px;
+}
+.turn-pill.mine{background:var(--green-dim);border:1px solid rgba(0,230,118,.35);color:var(--green);animation:glowPulse 2s infinite;}
+.turn-pill.other{background:rgba(255,255,255,.05);border:1px solid var(--border);color:var(--dim);}
+@keyframes glowPulse{0%,100%{box-shadow:0 0 0 0 rgba(0,230,118,.3);}50%{box-shadow:0 0 0 7px rgba(0,230,118,0);}}
+
+.game-body{display:flex;flex-direction:column;align-items:center;padding:12px;gap:12px;flex:1;overflow-y:auto;}
+
+/* ─── BOARD ─── */
+.board-wrap{width:100%;max-width:920px;overflow-x:auto;-webkit-overflow-scrolling:touch;}
+.board-field{
+  background:#0d3b1a;
+  background-image:
+    repeating-linear-gradient(90deg,transparent,transparent calc(10% - 1px),rgba(255,255,255,.05) calc(10% - 1px),rgba(255,255,255,.05) 10%),
+    repeating-linear-gradient(0deg,transparent,transparent calc(20% - 1px),rgba(255,255,255,.05) calc(20% - 1px),rgba(255,255,255,.05) 20%);
+  border:3px solid rgba(0,230,118,.2);border-radius:18px;padding:6px;
+  min-width:640px;
+  box-shadow:0 0 40px rgba(0,230,118,.08),inset 0 0 60px rgba(0,0,0,.4);
+}
+.board-labels{display:flex;justify-content:space-between;padding:0 6px 4px;min-width:640px;}
+.board-label{font-family:'Barlow Condensed',sans-serif;font-size:.75rem;font-weight:700;color:rgba(255,255,255,.35);letter-spacing:1px;}
+.board-grid{
+  display:grid;grid-template-columns:repeat(10,1fr);grid-template-rows:repeat(5,1fr);
+  gap:4px;min-width:628px;height:360px;
+}
+.cell{
+  border-radius:9px;position:relative;overflow:hidden;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  cursor:default;transition:transform .15s;
+}
+.cell:hover{transform:scale(1.06);z-index:2;}
+.cell-bg{position:absolute;inset:0;border-radius:9px;opacity:.92;}
+.cell-num{
+  position:absolute;top:2px;left:3px;
+  font-size:clamp(.35rem,.7vw,.5rem);color:rgba(255,255,255,.55);font-weight:700;z-index:1;
+}
+.cell-content{
+  position:relative;z-index:1;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:1px;text-align:center;width:100%;height:100%;
+}
+.cell-icon{font-size:clamp(.9rem,1.9vw,1.3rem);line-height:1;}
+.cell-reps{font-family:'Russo One',sans-serif;font-size:clamp(.5rem,1vw,.68rem);}
+.cell-lbl{font-size:clamp(.3rem,.75vw,.48rem);font-weight:800;opacity:.9;line-height:1.1;color:#fff;}
+
+/* Cell type gradients */
+[data-type="start"] .cell-bg{background:linear-gradient(135deg,#6C5CE7,#a29bfe);}
+[data-type="finish"] .cell-bg{background:linear-gradient(135deg,#ffc107,#e65100);}
+[data-type="squat"] .cell-bg{background:linear-gradient(135deg,#e74c3c,#c0392b);}
+[data-type="pushup"] .cell-bg{background:linear-gradient(135deg,#0097ff,#004d9e);}
+[data-type="burpee"] .cell-bg{background:linear-gradient(135deg,#f39c12,#c27a0a);}
+[data-type="kanga"] .cell-bg{background:linear-gradient(135deg,#00b894,#005f4c);}
+[data-type="back3"] .cell-bg{background:linear-gradient(135deg,#e17055,#c0392b);}
+[data-type="back5"] .cell-bg{background:linear-gradient(135deg,#d63031,#7b1414);}
+[data-type="extra_turn"] .cell-bg{background:linear-gradient(135deg,#fdcb6e,#b8860b);}
+[data-type="skip_turn"] .cell-bg{background:linear-gradient(135deg,#485460,#2d3436);}
+[data-type="rest"] .cell-bg{background:linear-gradient(135deg,#74b9ff,#0052a3);}
+[data-type="finish"] .cell-lbl,[data-type="extra_turn"] .cell-lbl{color:#040e1c;}
+
+/* Tokens on board */
+.cell-tokens{position:absolute;bottom:2px;right:2px;display:flex;flex-wrap:wrap;gap:1px;z-index:3;max-width:65%;}
+.btoken{
+  width:clamp(10px,1.7vw,15px);height:clamp(10px,1.7vw,15px);
+  border-radius:50%;border:1.5px solid rgba(255,255,255,.85);
+  box-shadow:0 1px 4px rgba(0,0,0,.7);
+  transition:all .5s cubic-bezier(.34,1.56,.64,1);
+}
+@keyframes cellLand{0%{box-shadow:0 0 0 0 rgba(255,255,255,.6);}70%{box-shadow:0 0 0 8px rgba(255,255,255,0);}100%{box-shadow:none;}}
+.cell.just-landed{animation:cellLand .7s ease;}
+
+/* ─── BOTTOM PANEL ─── */
+.bottom-panel{width:100%;max-width:920px;display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+@media(max-width:560px){.bottom-panel{grid-template-columns:1fr;}}
+
+.players-card,.action-card{
+  background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:14px;
+}
+.panel-title{font-family:'Russo One',sans-serif;font-size:.78rem;color:var(--dim);text-transform:uppercase;letter-spacing:1px;margin-bottom:10px;}
+.player-row{
+  display:flex;align-items:center;gap:9px;padding:7px 10px;
+  border-radius:10px;margin-bottom:5px;transition:background .2s;
+}
+.player-row.active{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);}
+.pr-dot{width:26px;height:26px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:.7rem;color:#fff;}
+.pr-info{flex:1;min-width:0;}
+.pr-name{font-size:.82rem;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.pr-pos{font-size:.65rem;color:var(--dim);}
+.badge{font-size:.6rem;padding:2px 7px;border-radius:8px;font-weight:700;white-space:nowrap;}
+.badge-go{background:rgba(0,230,118,.18);color:var(--green);border:1px solid rgba(0,230,118,.3);}
+.badge-skip{background:rgba(255,23,68,.13);color:#ff4d6a;border:1px solid rgba(255,23,68,.2);}
+.badge-extra{background:var(--gold-dim);color:var(--gold);border:1px solid rgba(255,193,7,.2);}
+
+/* Dice */
+.action-card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:160px;}
+.dice-big{
+  font-size:4.5rem;line-height:1;
+  filter:drop-shadow(0 0 12px rgba(255,193,7,.4));
+  transition:transform .1s;
+}
+.dice-big.rolling{animation:shakeDice .5s ease;}
+@keyframes shakeDice{
+  0%,100%{transform:rotate(0)scale(1);}
+  20%{transform:rotate(-18deg)scale(1.2);}
+  40%{transform:rotate(18deg)scale(1.3);}
+  60%{transform:rotate(-12deg)scale(1.2);}
+  80%{transform:rotate(12deg)scale(1.15);}
+}
+.dice-num{font-family:'Russo One',sans-serif;font-size:1.1rem;color:var(--gold);min-height:22px;text-align:center;}
+.roll-btn{
+  width:100%;padding:13px;background:linear-gradient(135deg,#00c853,#007c34);
+  border:none;border-radius:12px;color:#fff;
+  font-family:'Russo One',sans-serif;font-size:.95rem;letter-spacing:1px;text-transform:uppercase;
+  cursor:pointer;transition:all .2s;
+  box-shadow:0 5px 18px rgba(0,200,83,.4);
+}
+.roll-btn:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 9px 24px rgba(0,200,83,.5);}
+.roll-btn:disabled{opacity:.35;cursor:not-allowed;transform:none;box-shadow:none;}
+.wait-note{font-size:.8rem;color:var(--dim);text-align:center;}
+
+/* ─── LEGEND ─── */
+.legend-row{width:100%;max-width:920px;display:grid;grid-template-columns:repeat(4,1fr);gap:5px;}
+@media(max-width:560px){.legend-row{grid-template-columns:repeat(2,1fr);}}
+.legend-item{
+  display:flex;align-items:center;gap:5px;font-size:.68rem;font-weight:700;
+  padding:5px 8px;background:rgba(255,255,255,.04);
+  border-radius:8px;border:1px solid var(--border);
+}
+.leg-dot{width:20px;height:20px;border-radius:5px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:.6rem;}
+
+/* ─── MODALS ─── */
+.overlay{
+  display:none;position:fixed;inset:0;
+  background:rgba(0,0,0,.78);z-index:100;
+  align-items:center;justify-content:center;padding:20px;
+  backdrop-filter:blur(6px);
+}
+.overlay.show{display:flex;}
+.modal{
+  background:var(--surface2);border-radius:24px;padding:30px 26px;
+  max-width:370px;width:100%;text-align:center;
+  border:2px solid rgba(255,255,255,.1);
+  box-shadow:0 30px 80px rgba(0,0,0,.7);
+  animation:popIn .35s cubic-bezier(.34,1.56,.64,1);
+}
+@keyframes popIn{from{transform:scale(.6)translateY(24px);opacity:0;}to{transform:scale(1)translateY(0);opacity:1;}}
+.modal-ptag{
+  display:inline-flex;align-items:center;gap:8px;
+  padding:3px 14px;border-radius:20px;
+  background:rgba(255,255,255,.08);font-weight:800;font-size:.85rem;
+  margin-bottom:14px;
+}
+.modal-ptag-dot{width:11px;height:11px;border-radius:50%;display:inline-block;}
+.modal-big-icon{font-size:4.5rem;display:block;margin:6px 0;animation:iconBounce .7s ease infinite alternate;}
+@keyframes iconBounce{from{transform:translateY(0)scale(1);}to{transform:translateY(-10px)scale(1.08);}}
+.modal-exname{font-family:'Russo One',sans-serif;font-size:1.7rem;text-transform:uppercase;letter-spacing:1px;margin-bottom:2px;}
+.modal-reps{font-family:'Russo One',sans-serif;font-size:5rem;line-height:1;color:var(--gold);text-shadow:0 0 25px rgba(255,193,7,.5);}
+.modal-unit{font-size:.9rem;color:var(--dim);margin-bottom:18px;}
+.modal-wait{font-size:.8rem;color:var(--dim);margin-top:8px;}
+
+/* Special modal */
+.modal-special{border-color:rgba(255,193,7,.3);box-shadow:0 30px 80px rgba(0,0,0,.7),0 0 30px rgba(255,193,7,.1);}
+.modal-spicon{font-size:4rem;display:block;margin:8px 0;}
+.modal-sptitle{font-family:'Russo One',sans-serif;font-size:2rem;text-transform:uppercase;margin-bottom:6px;}
+.modal-spdesc{font-size:.9rem;color:var(--dim);margin-bottom:20px;line-height:1.5;}
+
+/* ─── WINNER ─── */
+#screen-winner{align-items:center;justify-content:center;padding:20px;position:relative;}
+.winner-card{max-width:420px;width:100%;text-align:center;border-color:rgba(255,193,7,.4);box-shadow:0 0 60px rgba(255,193,7,.15);animation:popIn .5s cubic-bezier(.34,1.56,.64,1);}
+.winner-trophy{font-size:5.5rem;display:block;margin:6px auto;animation:trophySwing 3s ease infinite;}
+@keyframes trophySwing{0%,100%{transform:scale(1)rotate(-5deg);}50%{transform:scale(1.1)rotate(5deg);}}
+.winner-label{font-size:.8rem;color:var(--dim);text-transform:uppercase;letter-spacing:2px;margin-bottom:6px;}
+.winner-name{
+  font-family:'Russo One',sans-serif;font-size:2.5rem;
+  background:linear-gradient(135deg,var(--gold),#fff,var(--gold));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+.confetti-box{position:fixed;inset:0;pointer-events:none;z-index:50;overflow:hidden;}
+.cp{position:absolute;width:8px;height:13px;border-radius:2px;top:-20px;animation:fallDown linear infinite;}
+@keyframes fallDown{to{transform:translateY(110vh)rotate(720deg);}}
+
+/* ─── TOAST ─── */
+#toast{
+  position:fixed;bottom:20px;left:50%;
+  transform:translateX(-50%)translateY(80px);
+  background:rgba(15,40,64,.97);color:#fff;
+  padding:11px 22px;border-radius:11px;font-weight:700;font-size:.88rem;
+  z-index:999;border:1px solid rgba(255,255,255,.12);
+  transition:transform .3s ease;backdrop-filter:blur(10px);
+  text-align:center;max-width:290px;box-shadow:0 10px 30px rgba(0,0,0,.6);
+}
+#toast.show{transform:translateX(-50%)translateY(0);}
+
+/* ─── MISC ─── */
+.dots{display:inline;}
+.dots::after{content:'...';animation:dots 1.5s infinite;}
+@keyframes dots{0%{content:'.';}33%{content:'..';}66%{content:'...';}100%{content:'...';}}
+.mt8{margin-top:8px;}
+.mt12{margin-top:12px;}
+</style>
+</head>
+<body>
+
+<!-- ████ SETUP SCREEN ████ -->
+<div id="screen-setup" class="screen">
+<div style="max-width:560px;margin:40px auto;padding:0 20px;width:100%;">
+  <div style="text-align:center;margin-bottom:24px;">
+    <div style="font-size:2.5rem;">⚙️</div>
+    <div style="font-family:'Russo One',sans-serif;font-size:1.6rem;color:var(--gold);">Firebase Setup</div>
+    <div style="font-size:.82rem;color:var(--dim);margin-top:4px;">Для мультиплеєру потрібна безкоштовна база даних Firebase</div>
+  </div>
+  <div class="card">
+    <div class="setup-steps">
+      <strong>Крок 1.</strong> Відкрий <strong>console.firebase.google.com</strong> → "Create a project"<br>
+      <strong>Крок 2.</strong> У розділі "Build" → <strong>Realtime Database</strong> → "Create database" → <strong>"Start in test mode"</strong><br>
+      <strong>Крок 3.</strong> "Project settings" → "Your apps" → іконка <code>&lt;/&gt;</code> → скопіюй config<br>
+      <strong>Крок 4.</strong> Вставте значення нижче і натисни "Зберегти"<br>
+      <strong>Крок 5.</strong> Завантаж цей HTML файл на будь-який хостинг (напр. <strong>netlify.app</strong> — безкоштовно) і поділись посиланням з учнями
+    </div>
+    <label class="label">apiKey</label>
+    <input class="input" id="cfg-key" placeholder="AIzaSy...">
+    <label class="label">databaseURL</label>
+    <input class="input" id="cfg-db" placeholder="https://your-project-default-rtdb.firebaseio.com">
+    <label class="label">projectId</label>
+    <input class="input" id="cfg-pid" placeholder="your-project-id">
+    <button class="btn btn-gold" onclick="saveFirebaseConfig()">💾 Зберегти та продовжити</button>
+    <div style="margin-top:12px;font-size:.72rem;color:var(--dim);text-align:center;">
+      Налаштування зберігаються в браузері — більше не потрібно вводити
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ████ HOME SCREEN ████ -->
+<div id="screen-home" class="screen">
+<div class="home-header">
+  <div class="title-main">⚡ Спортивна Монополія</div>
+  <div class="title-sub">Рухайся · Вправляйся · Перемагай</div>
+</div>
+<div style="max-width:440px;margin:0 auto;padding:0 20px 30px;width:100%;">
+  <div class="card home-card">
+    <label class="label">Твій нік</label>
+    <input class="input" id="home-nick" placeholder="Введи своє ім'я" maxlength="16">
+    <label class="label">Колір фішки</label>
+    <div class="color-grid" id="home-colors"></div>
+    <button class="btn btn-green" onclick="createRoom()">🏟️ Створити кімнату</button>
+    <div class="divider">або приєднатись</div>
+    <label class="label">Код кімнати</label>
+    <input class="input" id="home-code" placeholder="ABC123" maxlength="6" style="text-transform:uppercase;letter-spacing:5px;font-family:'Russo One',sans-serif;font-size:1.2rem;">
+    <button class="btn btn-blue" onclick="joinRoom()">🔗 Приєднатись</button>
+  </div>
+</div>
+</div>
+
+<!-- ████ LOBBY SCREEN ████ -->
+<div id="screen-lobby" class="screen">
+<div style="max-width:500px;margin:20px auto;padding:0 20px;width:100%;">
+  <div style="text-align:center;margin-bottom:16px;">
+    <div class="title-main" style="font-size:1.8rem;">🏟️ Зала очікування</div>
+  </div>
+  <div class="card lobby-card">
+    <div class="room-code-box">
+      <div class="room-code-label">Код кімнати</div>
+      <div class="room-code-big" id="lobby-code">------</div>
+    </div>
+    <div class="link-row">
+      <div class="link-text" id="lobby-link">...</div>
+      <button class="btn btn-ghost btn-sm" onclick="copyLink()">📋 Копіювати</button>
+    </div>
+    <div style="font-size:.75rem;color:var(--dim);text-align:center;margin-bottom:16px;">
+      Надішли посилання учням ⬆️
+    </div>
+    <div class="panel-title">Гравці в кімнаті:</div>
+    <div id="lobby-players"></div>
+    <div id="lobby-host-ctrl" style="display:none;margin-top:12px;">
+      <button class="btn btn-green" id="lobby-start-btn" onclick="hostStartGame()" disabled>
+        🚀 Розпочати гру (мін. 2 гравці)
+      </button>
+    </div>
+    <div id="lobby-guest-ctrl" style="display:none;margin-top:12px;">
+      <div style="background:rgba(255,255,255,.04);border-radius:10px;padding:12px;text-align:center;font-size:.85rem;color:var(--dim);">
+        ⏳ Чекаємо поки господар розпочне гру<span class="dots"></span>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ████ GAME SCREEN ████ -->
+<div id="screen-game" class="screen">
+<div class="topbar">
+  <div class="topbar-title">⚡ СПОРТ МОНОПОЛІЯ</div>
+  <div class="turn-pill" id="turn-pill"><span id="turn-pill-txt">...</span></div>
+</div>
+<div class="game-body">
+
+  <!-- Legend -->
+  <div class="legend-row">
+    <div class="legend-item"><div class="leg-dot" style="background:linear-gradient(135deg,#e74c3c,#c0392b)">🏋️</div>Присідання</div>
+    <div class="legend-item"><div class="leg-dot" style="background:linear-gradient(135deg,#0097ff,#004d9e)">💪</div>Віджимання</div>
+    <div class="legend-item"><div class="leg-dot" style="background:linear-gradient(135deg,#f39c12,#c27a0a)">🔥</div>Берпі</div>
+    <div class="legend-item"><div class="leg-dot" style="background:linear-gradient(135deg,#00b894,#005f4c)">🦘</div>Кенгурчики</div>
+    <div class="legend-item"><div class="leg-dot" style="background:linear-gradient(135deg,#e17055,#c0392b)">⬅️</div>Назад 3 кроки</div>
+    <div class="legend-item"><div class="leg-dot" style="background:linear-gradient(135deg,#d63031,#7b1414)">⬅️</div>Назад 5 кроків</div>
+    <div class="legend-item"><div class="leg-dot" style="background:linear-gradient(135deg,#fdcb6e,#b8860b)">⚡</div>Ще один хід!</div>
+    <div class="legend-item"><div class="leg-dot" style="background:linear-gradient(135deg,#485460,#2d3436)">🛑</div>Пропуск ходу</div>
+  </div>
+
+  <!-- Board -->
+  <div class="board-wrap">
+    <div class="board-labels">
+      <span class="board-label">🏁 СТАРТ</span>
+      <span class="board-label">🏆 ФІНІШ ➔</span>
+    </div>
+    <div class="board-field">
+      <div class="board-grid" id="board-grid"></div>
+    </div>
+  </div>
+
+  <!-- Bottom -->
+  <div class="bottom-panel">
+    <div class="players-card">
+      <div class="panel-title">👥 Гравці</div>
+      <div id="players-list"></div>
+    </div>
+    <div class="action-card">
+      <div class="dice-big" id="game-dice">🎲</div>
+      <div class="dice-num" id="dice-num"></div>
+      <button class="roll-btn" id="roll-btn" onclick="rollDice()" disabled>🎲 КИНУТИ КУБИК</button>
+      <div class="wait-note" id="wait-note" style="display:none;"></div>
+    </div>
+  </div>
+
+</div>
+</div>
+
+<!-- ████ WINNER SCREEN ████ -->
+<div id="screen-winner" class="screen">
+<div class="confetti-box" id="confetti-box"></div>
+<div class="card winner-card">
+  <span class="winner-trophy">🏆</span>
+  <div class="winner-label">Переможець!</div>
+  <div class="winner-name" id="winner-name">—</div>
+  <div style="color:var(--dim);font-size:.9rem;margin:10px 0 22px;">Першим дістався до фінішу! 🎉</div>
+  <button class="btn btn-gold" onclick="location.reload()">🔄 Грати знову</button>
+</div>
+</div>
+
+<!-- ████ EXERCISE MODAL ████ -->
+<div class="overlay" id="ex-modal">
+<div class="modal">
+  <div class="modal-ptag">
+    <span class="modal-ptag-dot" id="ex-ptag-dot"></span>
+    <span id="ex-ptag-name">Гравець</span>
+  </div>
+  <span class="modal-big-icon" id="ex-icon">🏋️</span>
+  <div class="modal-exname" id="ex-name">Присідання</div>
+  <div class="modal-reps" id="ex-reps">8</div>
+  <div class="modal-unit" id="ex-unit">разів</div>
+  <button class="btn btn-green" id="ex-done-btn" onclick="doneExercise()">✅ Виконав(ла)!</button>
+  <div class="modal-wait" id="ex-wait" style="display:none;">Чекаємо поки гравець виконає вправу<span class="dots"></span></div>
+</div>
+</div>
+
+<!-- ████ SPECIAL MODAL ████ -->
+<div class="overlay" id="sp-modal">
+<div class="modal modal-special">
+  <span class="modal-spicon" id="sp-icon">⚡</span>
+  <div class="modal-sptitle" id="sp-title">Ще хід!</div>
+  <div class="modal-spdesc" id="sp-desc"></div>
+  <button class="btn btn-gold" id="sp-ok-btn" onclick="doneSpecial()">OK!</button>
+</div>
+</div>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<script>
+// ══════════════════════════════════════════
+// BOARD DEFINITION
+// ══════════════════════════════════════════
+const SPECIALS = {
+  0:'start', 5:'back3', 9:'rest', 12:'extra_turn',
+  15:'skip_turn', 19:'back5', 23:'back3', 25:'rest',
+  28:'extra_turn', 31:'skip_turn', 35:'back3',
+  36:'back5', 39:'rest', 42:'extra_turn',
+  45:'skip_turn', 47:'back3', 49:'finish'
+};
+const EX_TYPES = ['squat','pushup','burpee','kanga'];
+const REPS_SEQ = [8,6,10,7,5,9,6,8,5,10,7,9,6,8,5,10,7,9,8,6,5,10,7,6,9,8,5,10,7,6,8,9,5,7,10,6];
+const CELL_META = {
+  start:     {icon:'🏁',label:'СТАРТ',    unit:null},
+  finish:    {icon:'🏆',label:'ФІНІШ',    unit:null},
+  squat:     {icon:'🏋️',label:'Присідання',unit:'разів'},
+  pushup:    {icon:'💪',label:'Віджимання',unit:'разів'},
+  burpee:    {icon:'🔥',label:'Берпі',    unit:'разів'},
+  kanga:     {icon:'🦘',label:'Кенгурчики',unit:'стрибків'},
+  back3:     {icon:'⬅️',label:'Назад 3', unit:null},
+  back5:     {icon:'⬅️',label:'Назад 5', unit:null},
+  extra_turn:{icon:'⚡',label:'Ще хід!', unit:null},
+  skip_turn: {icon:'🛑',label:'Пропуск', unit:null},
+  rest:      {icon:'😴',label:'Відпочинок',unit:null},
+};
+let ri=0;
+const BOARD = Array.from({length:50},(_,i)=>{
+  if(SPECIALS[i]) return {type:SPECIALS[i],reps:null};
+  return {type:EX_TYPES[i%4], reps:REPS_SEQ[ri++%REPS_SEQ.length]};
+});
+
+function cellGridPos(i){
+  const row=Math.floor(i/10), pos=i%10;
+  const col=(row%2===0)?pos:(9-pos);
+  return {gridRow:5-row, gridColumn:col+1};
+}
+
+// ══════════════════════════════════════════
+// PLAYER COLORS
+// ══════════════════════════════════════════
+const COLORS=[
+  '#e74c3c','#3498db','#2ecc71','#f1c40f','#9b59b6','#e67e22','#e84393','#1abc9c',
+  '#00bcd4','#8bc34a','#ff5722','#795548','#673ab7','#009688','#ff9800','#607d8b'
+];
+
+// ══════════════════════════════════════════
+// FIREBASE / STATE
+// ══════════════════════════════════════════
+let db=null, myUid=null, myRoomId=null, isHost=false;
+let gameState=null, rolling=false;
+let lobbyOff=null, gameOff=null;
+
+const LS_CFG='sm_firebase_cfg', LS_UID='sm_uid';
+
+function getUid(){
+  let u=localStorage.getItem(LS_UID);
+  if(!u){u='u'+Date.now().toString(36)+Math.random().toString(36).substr(2,5);localStorage.setItem(LS_UID,u);}
+  return u;
+}
+
+// ── Firebase init ──
+function saveFirebaseConfig(){
+  const k=id('cfg-key').value.trim(), d=id('cfg-db').value.trim(), p=id('cfg-pid').value.trim();
+  if(!k||!d||!p){toast('❌ Заповни всі поля!');return;}
+  const cfg={apiKey:k,databaseURL:d,projectId:p,
+    authDomain:`${p}.firebaseapp.com`,storageBucket:`${p}.appspot.com`,
+    messagingSenderId:'000000000000',appId:'1:000000:web:000000'};
+  localStorage.setItem(LS_CFG,JSON.stringify(cfg));
+  initFB(cfg);
+}
+
+function initFB(cfg){
+  try{
+    if(firebase.apps.length>0){firebase.app().delete().catch(()=>{}).finally(()=>_initFB(cfg));}
+    else _initFB(cfg);
+  }catch(e){toast('❌ Firebase помилка: '+e.message);}
+}
+function _initFB(cfg){
+  firebase.initializeApp(cfg);
+  db=firebase.database();
+  showScreen('home');
+  autoJoinFromUrl();
+}
+
+// ── utils ──
+function id(x){return document.getElementById(x);}
+function showScreen(n){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));id('screen-'+n).classList.add('active');}
+let _toastT;
+function toast(msg,ms=3000){const e=id('toast');e.textContent=msg;e.classList.add('show');clearTimeout(_toastT);_toastT=setTimeout(()=>e.classList.remove('show'),ms);}
+function genRoomId(){const c='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let r='';for(let i=0;i<6;i++)r+=c[Math.floor(Math.random()*c.length)];return r;}
+
+// ── color picker ──
+function buildColorPicker(taken=[]){
+  const w=id('home-colors'); w.innerHTML='';
+  COLORS.forEach(c=>{
+    const d=document.createElement('div');
+    d.className='color-opt'+(taken.includes(c)?' taken':'');
+    if(!id('home-colors').querySelector('.selected')&&!taken.includes(c)) d.classList.add('selected');
+    d.style.background=c;d.dataset.c=c;
+    if(!taken.includes(c)) d.onclick=()=>{document.querySelectorAll('.color-opt').forEach(x=>x.classList.remove('selected'));d.classList.add('selected');};
+    w.appendChild(d);
+  });
+}
+function selectedColor(){const e=document.querySelector('.color-opt.selected');return e?e.dataset.c:COLORS[0];}
+
+// ══════════════════════════════════════════
+// HOME → CREATE ROOM
+// ══════════════════════════════════════════
+async function createRoom(){
+  const nick=id('home-nick').value.trim();
+  if(!nick){toast('❌ Введи своє ім\'я!');return;}
+  const color=selectedColor();
+  const roomId=genRoomId();
+  myRoomId=roomId; myUid=getUid(); isHost=true;
+
+  await db.ref('rooms/'+roomId).set({
+    config:{hostId:myUid,createdAt:Date.now()},
+    state:{status:'waiting',currentIdx:0,diceResult:null,phase:'waiting_roll',lastAction:null,winnerId:null},
+    players:{[myUid]:{name:nick,color,pos:0,skipNext:false,joinedAt:Date.now()}},
+    order:[myUid]
+  });
+  enterLobby(roomId,true);
+}
+
+// ══════════════════════════════════════════
+// HOME → JOIN ROOM
+// ══════════════════════════════════════════
+async function joinRoom(){
+  const nick=id('home-nick').value.trim();
+  if(!nick){toast('❌ Введи своє ім\'я!');return;}
+  const code=id('home-code').value.trim().toUpperCase();
+  if(!code||code.length!==6){toast('❌ Введи правильний код (6 символів)');return;}
+  const color=selectedColor();
+  myUid=getUid();
+
+  const snap=await db.ref('rooms/'+code).once('value');
+  if(!snap.exists()){toast('❌ Кімнату не знайдено!');return;}
+  const room=snap.val();
+  if(room.state.status!=='waiting'){toast('❌ Гра вже розпочалась!');return;}
+
+  const taken=Object.values(room.players||{}).map(p=>p.color);
+  if(taken.includes(color)){toast('⚠️ Цей колір зайнятий, обери інший!');return;}
+
+  myRoomId=code; isHost=(room.config.hostId===myUid);
+  await db.ref(`rooms/${code}/players/${myUid}`).set({name:nick,color,pos:0,skipNext:false,joinedAt:Date.now()});
+  const ord=room.order||[];
+  if(!ord.includes(myUid)) await db.ref(`rooms/${code}/order`).set([...ord,myUid]);
+  enterLobby(code,isHost);
+}
+
+// ══════════════════════════════════════════
+// LOBBY
+// ══════════════════════════════════════════
+function enterLobby(roomId,host){
+  id('lobby-code').textContent=roomId;
+  const link=location.origin+location.pathname+'?room='+roomId;
+  id('lobby-link').textContent=link;
+  id('lobby-host-ctrl').style.display=host?'block':'none';
+  id('lobby-guest-ctrl').style.display=host?'none':'block';
+  showScreen('lobby');
+
+  if(lobbyOff){lobbyOff();lobbyOff=null;}
+  const ref=db.ref('rooms/'+roomId);
+  const fn=ref.on('value',snap=>{
+    if(!snap.exists())return;
+    const room=snap.val();
+    if(room.state?.status==='playing'){
+      ref.off('value',fn);lobbyOff=null;
+      gameState=room; setupGame(roomId); return;
+    }
+    renderLobbyPlayers(room);
+    if(host){
+      const cnt=Object.keys(room.players||{}).length;
+      const btn=id('lobby-start-btn');
+      btn.disabled=cnt<2;
+      btn.textContent=cnt<2?`🚀 Розпочати (мін. 2 гравці)`:`🚀 Розпочати гру (${cnt} гравців)`;
+    }
+  });
+  lobbyOff=()=>ref.off('value',fn);
+}
+
+function renderLobbyPlayers(room){
+  const c=id('lobby-players'); c.innerHTML='';
+  const players=room.players||{}, order=room.order||[];
+  order.forEach(uid=>{
+    const p=players[uid]; if(!p)return;
+    const d=document.createElement('div'); d.className='lobby-player';
+    d.innerHTML=`<div class="lobby-avatar" style="background:${p.color}">${p.name[0].toUpperCase()}</div>
+      <div><div class="lobby-player-name">${p.name}</div>
+      <div class="lobby-player-role">${uid===room.config.hostId?'👑 Господар':'🎮 Гравець'}</div></div>`;
+    c.appendChild(d);
+  });
+}
+
+function copyLink(){
+  const link=id('lobby-link').textContent;
+  navigator.clipboard?.writeText(link).then(()=>toast('✅ Посилання скопійовано!')).catch(()=>{
+    const t=document.createElement('textarea');t.value=link;document.body.appendChild(t);t.select();document.execCommand('copy');document.body.removeChild(t);toast('✅ Скопійовано!');
+  })??toast('Посилання: '+link);
+}
+
+async function hostStartGame(){
+  if(!isHost)return;
+  const snap=await db.ref('rooms/'+myRoomId).once('value');
+  if(Object.keys(snap.val()?.players||{}).length<2){toast('❌ Потрібно мінімум 2 гравці!');return;}
+  await db.ref(`rooms/${myRoomId}/state`).update({status:'playing'});
+}
+
+// ══════════════════════════════════════════
+// GAME
+// ══════════════════════════════════════════
+function setupGame(roomId){
+  showScreen('game');
+  buildBoardGrid();
+  if(gameOff){gameOff();gameOff=null;}
+  const ref=db.ref('rooms/'+roomId);
+  const fn=ref.on('value',snap=>{
+    if(!snap.exists())return;
+    const room=snap.val(); gameState=room;
+    if(room.state?.status==='finished'){handleWin(room);ref.off('value',fn);gameOff=null;return;}
+    renderGame(room);
+  });
+  gameOff=()=>ref.off('value',fn);
+}
+
+function buildBoardGrid(){
+  const g=id('board-grid'); g.innerHTML='';
+  BOARD.forEach((cell,i)=>{
+    const pos=cellGridPos(i);
+    const meta=CELL_META[cell.type]||CELL_META.squat;
+    let lbl=meta.label;
+    if(lbl==='Присідання')lbl='Присід.';
+    if(lbl==='Кенгурчики')lbl='Кенгур.';
+    if(lbl==='Віджимання')lbl='Віджим.';
+    const d=document.createElement('div');
+    d.className='cell'; d.id='cell-'+i; d.dataset.type=cell.type;
+    d.style.gridRow=pos.gridRow; d.style.gridColumn=pos.gridColumn;
+    d.innerHTML=`<div class="cell-bg"></div>
+      <div class="cell-content">
+        <span class="cell-num">${i+1}</span>
+        <span class="cell-icon">${meta.icon}</span>
+        ${cell.reps?`<div class="cell-reps">${cell.reps}×</div>`:''}
+        <span class="cell-lbl">${lbl}</span>
+        <div class="cell-tokens" id="ct-${i}"></div>
+      </div>`;
+    g.appendChild(d);
+  });
+}
+
+function renderGame(room){
+  const {state,players,order}=room;
+  if(!state||!players||!order)return;
+
+  // Tokens
+  document.querySelectorAll('.cell-tokens').forEach(t=>t.innerHTML='');
+  order.forEach(uid=>{
+    const p=players[uid]; if(!p)return;
+    const tc=id('ct-'+(p.pos||0));
+    if(!tc)return;
+    const t=document.createElement('div');
+    t.className='btoken';t.style.background=p.color;
+    t.style.boxShadow=`0 1px 4px rgba(0,0,0,.7),0 0 8px ${p.color}`;
+    tc.appendChild(t);
+  });
+
+  // Players list
+  const pl=id('players-list'); pl.innerHTML='';
+  order.forEach((uid,idx)=>{
+    const p=players[uid]; if(!p)return;
+    const isCur=idx===state.currentIdx;
+    const row=document.createElement('div');
+    row.className='player-row'+(isCur?' active':'');
+    let badge='';
+    if(isCur) badge='<span class="badge badge-go">Хід</span>';
+    else if(p.skipNext) badge='<span class="badge badge-skip">Пропуск</span>';
+    row.innerHTML=`<div class="pr-dot" style="background:${p.color}">${p.name[0].toUpperCase()}</div>
+      <div class="pr-info">
+        <div class="pr-name">${p.name}</div>
+        <div class="pr-pos">Клітинка ${(p.pos||0)+1} / 50</div>
+      </div>${badge}`;
+    pl.appendChild(row);
+  });
+
+  // Turn indicator
+  const curUid=order[state.currentIdx];
+  const curP=players[curUid];
+  const mine=curUid===myUid;
+  const pill=id('turn-pill'), ptxt=id('turn-pill-txt');
+  pill.className='turn-pill '+(mine?'mine':'other');
+  ptxt.textContent=mine?'⚡ Твій хід!':`⏳ Хід: ${curP?.name||'...'}`;
+
+  // Dice
+  const diceEl=id('game-dice'), diceNum=id('dice-num');
+  if(state.diceResult){
+    diceEl.textContent=['⚀','⚁','⚂','⚃','⚄','⚅'][state.diceResult-1];
+    diceNum.textContent=`Випало: ${state.diceResult}`;
+  } else {
+    diceEl.textContent='🎲'; diceNum.textContent='';
+  }
+
+  // Roll button
+  const rollBtn=id('roll-btn'), waitNote=id('wait-note');
+  const canRoll=mine&&state.phase==='waiting_roll'&&!rolling;
+  rollBtn.disabled=!canRoll;
+  rollBtn.style.display=canRoll?'flex':'none';
+  waitNote.style.display=canRoll?'none':'block';
+  waitNote.textContent=mine?'Очікуй...':`Хід гравця ${curP?.name||''}...`;
+
+  // Modals
+  if(state.phase==='show_exercise'&&state.lastAction){
+    const a=state.lastAction, ap=players[a.pid];
+    if(ap) openExModal(ap,a);
+  } else if(state.phase==='show_special'&&state.lastAction){
+    const a=state.lastAction, ap=players[a.pid];
+    if(ap) openSpModal(ap,a,players);
+  } else {
+    closeModals();
+  }
+}
+
+// ══════════════════════════════════════════
+// DICE ROLL
+// ══════════════════════════════════════════
+function rollDice(){
+  if(rolling)return;
+  rolling=true;
+  const btn=id('roll-btn'); btn.disabled=true;
+  const dEl=id('game-dice'); dEl.classList.add('rolling');
+  const faces=['⚀','⚁','⚂','⚃','⚄','⚅'];
+  let t=0;
+  const iv=setInterval(()=>{
+    dEl.textContent=faces[Math.floor(Math.random()*6)];
+    if(++t>=14){
+      clearInterval(iv); dEl.classList.remove('rolling');
+      const roll=Math.floor(Math.random()*6)+1;
+      dEl.textContent=faces[roll-1];
+      id('dice-num').textContent=`Випало: ${roll}`;
+      setTimeout(()=>processMove(roll),450);
+    }
+  },70);
+}
+
+async function processMove(roll){
+  const {state,players,order}=gameState;
+  const curUid=order[state.currentIdx];
+  const cp=players[curUid];
+  let newPos=Math.min((cp.pos||0)+roll,49);
+
+  await db.ref(`rooms/${myRoomId}/players/${curUid}/pos`).set(newPos);
+  await db.ref(`rooms/${myRoomId}/state/diceResult`).set(roll);
+
+  const cell=BOARD[newPos];
+
+  if(newPos===49){
+    // WIN
+    await db.ref(`rooms/${myRoomId}/state`).update({status:'finished',winnerId:curUid,phase:'finished',diceResult:roll});
+    rolling=false; return;
+  }
+
+  if(cell.type==='back3'||cell.type==='back5'){
+    const steps=cell.type==='back3'?3:5;
+    const finalPos=Math.max(0,newPos-steps);
+    await db.ref(`rooms/${myRoomId}/players/${curUid}/pos`).set(finalPos);
+    await db.ref(`rooms/${myRoomId}/state`).update({phase:'show_special',lastAction:{pid:curUid,type:cell.type,steps,fromPos:newPos,toPos:finalPos}});
+  } else if(cell.type==='extra_turn'){
+    await db.ref(`rooms/${myRoomId}/state`).update({phase:'show_special',lastAction:{pid:curUid,type:'extra_turn'}});
+  } else if(cell.type==='skip_turn'){
+    const nextIdx=(state.currentIdx+1)%order.length;
+    const nextUid=order[nextIdx];
+    await db.ref(`rooms/${myRoomId}/players/${nextUid}/skipNext`).set(true);
+    await db.ref(`rooms/${myRoomId}/state`).update({phase:'show_special',lastAction:{pid:curUid,type:'skip_turn',targetId:nextUid,targetName:players[nextUid]?.name||'Наступний'}});
+  } else if(cell.type==='rest'||cell.type==='start'){
+    await advanceTurn(curUid,state,order,players);
+  } else {
+    // exercise
+    await db.ref(`rooms/${myRoomId}/state`).update({phase:'show_exercise',lastAction:{pid:curUid,type:cell.type,reps:cell.reps}});
+  }
+  rolling=false;
+}
+
+async function advanceTurn(curUid,state,order,players){
+  let nextIdx=(state.currentIdx+1)%order.length;
+  // Handle skip
+  const nextUid=order[nextIdx];
+  if(players[nextUid]?.skipNext){
+    await db.ref(`rooms/${myRoomId}/players/${nextUid}/skipNext`).set(false);
+    nextIdx=(nextIdx+1)%order.length;
+  }
+  await db.ref(`rooms/${myRoomId}/state`).update({phase:'waiting_roll',currentIdx:nextIdx,diceResult:null,lastAction:null});
+}
+
+// ══════════════════════════════════════════
+// EXERCISE MODAL
+// ══════════════════════════════════════════
+function openExModal(player,action){
+  const meta=CELL_META[action.type]||CELL_META.squat;
+  const mine=action.pid===myUid;
+  id('ex-ptag-dot').style.background=player.color;
+  id('ex-ptag-name').textContent=player.name;
+  id('ex-icon').textContent=meta.icon;
+  id('ex-name').textContent=meta.label;
+  id('ex-reps').textContent=action.reps;
+  id('ex-unit').textContent=meta.unit||'разів';
+  id('ex-done-btn').style.display=mine?'flex':'none';
+  id('ex-wait').style.display=mine?'none':'block';
+  id('ex-modal').classList.add('show');
+  id('sp-modal').classList.remove('show');
+}
+
+async function doneExercise(){
+  id('ex-modal').classList.remove('show');
+  const {state,players,order}=gameState;
+  await advanceTurn(order[state.currentIdx],state,order,players);
+}
+
+// ══════════════════════════════════════════
+// SPECIAL MODAL
+// ══════════════════════════════════════════
+function openSpModal(player,action,players){
+  const mine=action.pid===myUid;
+  let icon,title,desc;
+  if(action.type==='back3'||action.type==='back5'){
+    icon='⬅️'; title=`Назад ${action.steps}!`;
+    desc=`${player.name} повертається на ${action.steps} ${action.steps===3?'кроки':'кроків'} назад — клітинка ${action.toPos+1}`;
+  } else if(action.type==='extra_turn'){
+    icon='⚡'; title='Ще один хід!';
+    desc=`${player.name} отримує додатковий хід! 🎉`;
+  } else if(action.type==='skip_turn'){
+    icon='🛑'; title='Пропуск!';
+    desc=`${action.targetName} пропускає наступний хід!`;
+  }
+  id('sp-icon').textContent=icon;
+  id('sp-title').textContent=title;
+  id('sp-desc').textContent=desc;
+  const btn=id('sp-ok-btn');
+  btn.disabled=!mine; btn.style.opacity=mine?'1':'0.45';
+  id('sp-modal').classList.add('show');
+  id('ex-modal').classList.remove('show');
+}
+
+async function doneSpecial(){
+  id('sp-modal').classList.remove('show');
+  const {state,players,order}=gameState;
+  const curUid=order[state.currentIdx];
+  if(state.lastAction?.type==='extra_turn'){
+    // Same player goes again
+    await db.ref(`rooms/${myRoomId}/state`).update({phase:'waiting_roll',diceResult:null,lastAction:null});
+  } else {
+    await advanceTurn(curUid,state,order,players);
+  }
+}
+
+function closeModals(){
+  id('ex-modal').classList.remove('show');
+  id('sp-modal').classList.remove('show');
+}
+
+// ══════════════════════════════════════════
+// WIN
+// ══════════════════════════════════════════
+function handleWin(room){
+  const w=room.players[room.state.winnerId];
+  id('winner-name').textContent=`${w?.name||'???'} 🎉`;
+  spawnConfetti();
+  showScreen('winner');
+}
+
+function spawnConfetti(){
+  const box=id('confetti-box'); box.innerHTML='';
+  const cls=['#ffc107','#ff1744','#00e676','#00b0ff','#a29bfe','#fd79a8'];
+  for(let i=0;i<70;i++){
+    const p=document.createElement('div'); p.className='cp';
+    p.style.cssText=`left:${Math.random()*100}vw;background:${cls[Math.floor(Math.random()*cls.length)]};animation-duration:${Math.random()*3+2}s;animation-delay:${Math.random()*3}s;width:${Math.random()*8+4}px;height:${Math.random()*14+7}px;transform:rotate(${Math.random()*360}deg);`;
+    box.appendChild(p);
+  }
+}
+
+// ══════════════════════════════════════════
+// AUTO JOIN FROM URL
+// ══════════════════════════════════════════
+function autoJoinFromUrl(){
+  const p=new URLSearchParams(location.search).get('room');
+  if(p){
+    id('home-code').value=p.toUpperCase();
+    toast('🔗 Код кімнати заповнено!');
+  }
+}
+
+// ══════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════
+(function init(){
+  myUid=getUid();
+  buildColorPicker();
+  try{
+    const hardcoded={
+      apiKey:'AIzaSyCTCn9c4_iOT5bB9o9sW0y-lKjnqbLeiio',
+      databaseURL:'https://flutter-ai-playground-51236-default-rtdb.firebaseio.com',
+      projectId:'flutter-ai-playground-51236',
+      authDomain:'flutter-ai-playground-51236.firebaseapp.com',
+      storageBucket:'flutter-ai-playground-51236.firebasestorage.app',
+      messagingSenderId:'574423714361',
+      appId:'1:574423714361:web:0dc5446c1ccc0706385be8'
+    };
+    initFB(hardcoded);
+  }catch{showScreen('setup');}
+})();
+</script>
+</body>
+</html>
